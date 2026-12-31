@@ -1,0 +1,15 @@
+{
+  "serverDate": "2026-12-31",
+  "types": [
+    "Run",
+    "Walk",
+    "Strength training",
+    "Core training",
+    "Cardio",
+    "Active rest",
+    "OFF DAY",
+    "Uncategorized"
+  ],
+  "activities": [],
+  "shoes": []
+}

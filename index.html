@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><small>● ATHLETE TELEMETRY &amp; GEAR LIFECYCLE</small><h1>StrideLab</h1><p>Personal Fitness &amp; Running Performance</p></div>
+    <nav class="nav"><button class="active" data-tab="overview">▥ Overview &amp; Trends</button><button data-tab="shoes">♧ Shoe Lifecycle <span id="shoeCount"></span></button><button data-tab="log">☷ Activity Log <span id="activityCount"></span></button></nav>
+  </header>
+  <section class="toolbar">
+    <label>VIEW<br><select id="period"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly" selected>Yearly</option></select></label>
+    <label>START<br><input type="date" id="startDate"></label><label>END<br><input type="date" id="endDate"></label>
+    <button class="btn primary" id="applyBtn">Apply</button><button class="btn ghost" id="resetBtn">Reset</button>
+    <span class="muted" id="rangeLabel"></span><span class="spacer"></span>
+    <label>YEAR<br><select id="yearSelect"></select></label><label>ACTIVITY<br><select id="typeFilter"><option value="All">All Activities</option></select></label>
+    <button class="btn ghost" id="manageShoesBtn">Manage Shoes</button>
+  </section>
+
+  <main id="overviewPage">
+    <div class="section-title">Overall Fitness Overview</div><section class="grid metrics" id="metricCards"></section>
+    <section class="panel"><div class="panel-head"><h2><span class="orange">●</span> Running Performance</h2><span class="muted" id="elevationTotal"></span></div><div class="grid submetrics" id="runMetrics"></div><div style="margin-top:18px"><div class="panel-head"><b>Annual Mileage Progress</b><b class="orange" id="annualProgressText"></b></div><div class="progress"><span id="annualProgressBar"></span></div></div></section>
+    <section class="split">
+      <div class="panel"><div class="panel-head"><h2>Consistency &amp; Week Streak</h2><span class="pill">STRAVA-STYLE</span></div><div class="streak"><div class="big" id="streakNumber">0</div><div><b>consecutive weeks</b><p id="streakCaption">Weeks with at least one completed activity</p></div></div><div class="muted" style="margin-top:15px" id="longestStreak"></div></div>
+      <div class="panel"><div class="panel-head"><h2>Running Personal Bests</h2><span class="muted">5K · 10K · 15K · 21K</span></div><div class="grid pbgrid" id="pbs"></div><p class="muted" style="font-size:10px;margin-bottom:0">Estimated from average pace of qualifying logged runs; not official GPS split records.</p></div>
+    </section>
+    <section class="panel"><div class="panel-head"><h2>Activity Breakdown</h2><span class="muted">Click an activity to filter the log</span></div><div class="breakdown" id="breakdown"></div></section>
+    <div class="section-title">Training Trends</div><section class="grid chart-grid"><div class="panel"><div class="panel-head"><h2>Weekly Running Mileage (km)</h2></div><div class="chartbox"><canvas id="weeklyRunChart"></canvas></div></div><div class="panel"><div class="panel-head"><h2>Monthly Running Mileage (km)</h2></div><div class="chartbox"><canvas id="monthlyRunChart"></canvas></div></div><div class="panel"><div class="panel-head"><h2>Weekly Activity Frequency</h2></div><div class="chartbox"><canvas id="weeklyFreqChart"></canvas></div></div><div class="panel"><div class="panel-head"><h2>Monthly Active Time (hours)</h2></div><div class="chartbox"><canvas id="monthlyTimeChart"></canvas></div></div><div class="panel"><div class="panel-head"><h2>Running Pace Progression</h2></div><div class="chartbox"><canvas id="paceChart"></canvas></div></div><div class="panel"><div class="panel-head"><h2>Activity Distribution</h2></div><div class="chartbox"><canvas id="distributionChart"></canvas></div></div></section>
+  </main>
+
+  <main id="shoesPage" class="hidden"><div class="section-title">Shoe Rotation &amp; Lifecycle</div><section class="panel"><div class="panel-head"><h2>Running &amp; Walking Shoe Inventory</h2></div><p class="muted">Only valid Run &amp; Walk records with an assigned shoe contribute to 2026 mileage.</p><div class="shoe-grid" id="shoeCards"></div></section><section class="panel"><div class="panel-head"><h2>Shoe Mileage Lifecycle Comparison</h2><span class="muted">Total km vs. maximum lifespan</span></div><div class="chartbox" style="height:360px"><canvas id="shoeChart"></canvas></div></section></main>
+
+  <main id="logPage" class="hidden"><div class="section-title">Activity Log</div><section class="panel"><div class="panel-head"><h2>All Workout Records</h2><span class="muted" id="logSummary"></span></div><div class="toolbar" style="margin:0 0 13px;padding:0;border:0;background:none"><input type="search" id="searchLog" placeholder="Search workout, details or shoe…"><select id="logType"><option value="All">All activity types</option></select><input type="date" id="logFrom"><input type="date" id="logTo"></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Activity</th><th>Details</th><th>Duration</th><th>Calories</th><th>Distance</th><th>Pace</th><th>Shoe</th><th>Done</th><th>Actions</th></tr></thead><tbody id="logRows"></tbody></table></div><div class="muted" style="margin-top:12px;font-size:11px" id="logCount"></div></section></main>
+</div>
+
+<div class="modal-back" id="activityModal"><div class="modal"><div class="modal-head"><h2 id="activityModalTitle">Add Workout</h2><button class="btn ghost" data-close="activityModal">✕</button></div><form id="activityForm"><input type="hidden" id="editId"><div class="formgrid">
+  <div class="field"><label>Date</label><input type="date" id="fDate" required></div>
+  <div class="field"><label>Activity Type</label><select id="fType"></select></div>
+  <div class="field"><label>Duration (HH:MM:SS)</label><input id="fDuration" placeholder="01:00:00" value="00:00:00" pattern="[0-9]{1,3}:[0-5][0-9]:[0-5][0-9]"></div>
+  <div class="field"><label>Active Calories</label><input type="number" min="0" step="1" id="fCalories" value="0"></div>
+  <div class="field full"><label>Workout Details / Sub-type</label><input id="fDetails" placeholder="e.g. Long run, Leg workout, Core circuit"></div>
+  <div class="field runonly"><label>Mileage (km)</label><input type="number" min="0" step="0.01" id="fMileage"></div>
+  <div class="field runonly"><label>Avg. Pace (MM:SS /km)</label><input id="fPace" placeholder="05:30"></div>
+  <div class="field runonly"><label>Elevation (m)</label><input type="number" min="0" step="1" id="fElevation"></div>
+  <div class="field runonly"><label>Assigned Shoe</label><select id="fShoe"></select></div>
+  <div class="field full"><label class="checkrow"><input type="checkbox" id="fCompleted" checked> Completed</label></div>
+ </div><div class="modal-actions"><button type="button" class="btn ghost" data-close="activityModal">Cancel</button><button class="btn primary" type="submit" id="saveActivityBtn">Save Workout</button></div></form></div></div>
+
+<div class="modal-back" id="shoeModal"><div class="modal"><div class="modal-head"><h2>Add Shoe</h2><button class="btn ghost" data-close="shoeModal">✕</button></div><form id="shoeForm"><div class="formgrid"><div class="field full"><label>Shoe Name</label><input id="shoeName" required placeholder="Brand + model + colour"></div><div class="field"><label>Initial / Previous Mileage (km)</label><input type="number" id="shoeBase" min="0" step="0.1" value="0" required></div><div class="field"><label>Maximum Lifespan (km)</label><input type="number" id="shoeMax" min="1" step="1" value="800" required></div></div><div class="modal-actions"><button type="button" class="btn ghost" data-close="shoeModal">Cancel</button><button class="btn primary" type="submit">Save Shoe</button></div></form></div></div>
+<div class="toast" id="toast"></div>
+<div class="data-note">READ-ONLY DASHBOARD · Update workout and shoe records in <code>data.json</code> on GitHub.</div>
+
+<script src="script.js"></script>
+</body>
+</html>
